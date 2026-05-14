@@ -1,0 +1,7 @@
+input/
+output/
+*.mp4
+*.srt
+__pycache__/
+*.pyc
+.venv/
