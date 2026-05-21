@@ -122,8 +122,13 @@ def overlay_logo(clip_path: str, output_path: str):
     duration = _get_duration(clip_path)
     width, height = _get_resolution(clip_path)
 
-    intro_dur = config.INTRO_DURATION
-    outro_start = max(duration - config.OUTRO_DURATION, intro_dur)
+    if duration >= 30:
+        intro_dur = 10
+        outro_dur = 10
+    else:
+        intro_dur = config.INTRO_DURATION
+        outro_dur = config.OUTRO_DURATION
+    outro_start = max(duration - outro_dur, intro_dur)
 
     # Scale logo to ~25% of video width
     logo_w = int(width * 0.25)
