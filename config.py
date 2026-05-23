@@ -32,7 +32,7 @@ WHISPER_MODEL = "base"
 # Alignment, MarginL, MarginR, MarginV, Encoding
 SUBTITLE_STYLE = (
     "Default,"          # Name
-    "Impact,40,"        # Fontname, Fontsize (relative to PlayResY)
+    "Impact,80,"        # Fontname, Fontsize (relative to PlayResY)
     "&H00EDEBEB,"       # PrimaryColour  — light grey text (#EBEBED in BGR)
     "&H00000000,"       # SecondaryColour
     "&H00870D0B,"       # OutlineColour  — dark blue box fill (#0B0D87 in BGR)
