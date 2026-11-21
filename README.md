@@ -151,6 +151,7 @@ Edit [config.py](config.py) to tune settings:
 | `LOCATION_TEXT` | `📍 Forrestville Plaza, MD` | Location strip rendered directly under the logo, on the same timing. Set to `""` to hide it |
 | `LOCATION_FONT` / `LOCATION_TEXT_COLOR` / `LOCATION_OUTLINE_COLOR` | Impact, light grey with a dark-blue outline | Styling for the location line |
 | `LOCATION_BOX_COLOR` | `None` | Optional solid box behind the location line, e.g. `(11, 13, 135)`; `None` leaves it transparent |
+| `LOCATION_SCALE` | 1.3 | Text size relative to "fits the logo width". Above 1 the line extends left of the logo (it stays right-aligned to it) |
 | `EMOJI_FONT` | Apple Color Emoji | Color font used for any emoji in `LOCATION_TEXT` |
 | `MIN_CLIP_LENGTH` | 10 | Ignore scenes shorter than this |
 | `MAX_CLIP_LENGTH` | 60 | Split scenes longer than this |
@@ -163,8 +164,9 @@ Two behaviors are hardcoded rather than configurable:
 - **Clips of 30 s or longer ignore `INTRO_DURATION`/`OUTRO_DURATION`** and show the logo for 10 s at
   each end instead ([assembler.py](assembler.py) `overlay_logo`).
 - **The logo is scaled to 32.5% of the video width**, inset 20 px from the top-right corner. The
-  location strip is the same width and sits flush beneath it; the whole badge is composed with Pillow
-  into one PNG before ffmpeg overlays it, and the text shrinks to fit the logo width.
+  location line sits flush beneath it, right-aligned to the logo's right edge; the whole badge is
+  composed with Pillow into one PNG before ffmpeg overlays it. The text is sized to fit the logo
+  width, then scaled by `LOCATION_SCALE`.
 
 `INTRO_PATH` / `OUTRO_PATH` (`assets/intro.mp4`, `assets/outro.mp4`) are leftovers from an earlier
 design that prepended bumper videos. Nothing reads them today — the logo is a corner overlay, not a

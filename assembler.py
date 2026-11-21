@@ -242,12 +242,14 @@ def burn_subtitles(clip_path: str, srt_path: str, output_path: str):
 
 
 def _render_location_strip(width: int) -> Image.Image | None:
-    """Render config.LOCATION_TEXT as a dark box `width` px wide, or None if disabled.
+    """Render config.LOCATION_TEXT as one line at least `width` px wide, or None if disabled.
 
     Emoji code points are drawn from config.EMOJI_FONT (a color bitmap font, which
     only rasterizes at its native strike size, so it is rendered large and scaled
-    down); everything else is drawn in config.LOCATION_FONT. The font size shrinks
-    until the line fits inside `width` with some padding.
+    down); everything else is drawn in config.LOCATION_FONT. The font size is the
+    largest that fits inside `width` with some padding, multiplied by
+    config.LOCATION_SCALE — so with a scale above 1 the strip comes back wider than
+    `width` and the caller right-aligns it under the logo.
     """
     text = config.LOCATION_TEXT.strip()
     if not text:
@@ -273,23 +275,30 @@ def _render_location_strip(width: int) -> Image.Image | None:
 
     pad_x = max(8, width // 30)
     gap = max(4, width // 50)
-    max_size = max(18, int(width * 0.11))
-    for size in range(max_size, 11, -1):
+
+    def measure(size: int):
         font = _load_font(config.LOCATION_FONT, size)
         stroke = int(round(size * config.LOCATION_OUTLINE_WIDTH))
         l, t, r, b = font.getbbox(words, stroke_width=stroke)
-        text_w = r - l
         emoji_h = int(size * 1.05)
         emoji_w = int(emoji_img.width * emoji_h / emoji_img.height) if emoji_img else 0
-        line_w = text_w + (emoji_w + gap if emoji_img else 0)
-        if line_w + 2 * pad_x <= width:
-            break
+        line_w = (r - l) + (emoji_w + gap if emoji_img else 0)
+        return font, stroke, (l, t, r, b), emoji_w, emoji_h, line_w
 
+    # Largest size that fits the logo width, then scaled by LOCATION_SCALE
+    max_size = max(18, int(width * 0.11))
+    for size in range(max_size, 11, -1):
+        if measure(size)[-1] + 2 * pad_x <= width:
+            break
+    size = max(12, int(round(size * config.LOCATION_SCALE)))
+    font, stroke, (l, t, r, b), emoji_w, emoji_h, line_w = measure(size)
+
+    strip_w = max(width, line_w + 2 * pad_x)
     strip_h = int(size * 1.55)
     box = config.LOCATION_BOX_COLOR
-    strip = Image.new("RGBA", (width, strip_h), (*box, 255) if box else (0, 0, 0, 0))
+    strip = Image.new("RGBA", (strip_w, strip_h), (*box, 255) if box else (0, 0, 0, 0))
     draw = ImageDraw.Draw(strip)
-    x = (width - line_w) // 2
+    x = (strip_w - line_w) // 2
     if emoji_img:
         icon = emoji_img.resize((emoji_w, emoji_h), Image.LANCZOS)
         strip.alpha_composite(icon, (x, (strip_h - emoji_h) // 2))
@@ -311,9 +320,11 @@ def _build_logo_badge(logo_w: int, out_path: Path) -> Path:
     if strip is None:
         badge = logo
     else:
-        badge = Image.new("RGBA", (logo_w, logo_h + strip.height), (0, 0, 0, 0))
-        badge.alpha_composite(logo, (0, 0))
-        badge.alpha_composite(strip, (0, logo_h))
+        # Right-align both so a strip wider than the logo grows leftward, away from the edge
+        badge_w = max(logo_w, strip.width)
+        badge = Image.new("RGBA", (badge_w, logo_h + strip.height), (0, 0, 0, 0))
+        badge.alpha_composite(logo, (badge_w - logo_w, 0))
+        badge.alpha_composite(strip, (badge_w - strip.width, logo_h))
     badge.save(out_path)
     return out_path
 
