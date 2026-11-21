@@ -276,7 +276,8 @@ def _render_location_strip(width: int) -> Image.Image | None:
     max_size = max(18, int(width * 0.11))
     for size in range(max_size, 11, -1):
         font = _load_font(config.LOCATION_FONT, size)
-        l, t, r, b = font.getbbox(words)
+        stroke = int(round(size * config.LOCATION_OUTLINE_WIDTH))
+        l, t, r, b = font.getbbox(words, stroke_width=stroke)
         text_w = r - l
         emoji_h = int(size * 1.05)
         emoji_w = int(emoji_img.width * emoji_h / emoji_img.height) if emoji_img else 0
@@ -285,7 +286,8 @@ def _render_location_strip(width: int) -> Image.Image | None:
             break
 
     strip_h = int(size * 1.55)
-    strip = Image.new("RGBA", (width, strip_h), (*config.LOCATION_BOX_COLOR, 255))
+    box = config.LOCATION_BOX_COLOR
+    strip = Image.new("RGBA", (width, strip_h), (*box, 255) if box else (0, 0, 0, 0))
     draw = ImageDraw.Draw(strip)
     x = (width - line_w) // 2
     if emoji_img:
@@ -294,7 +296,8 @@ def _render_location_strip(width: int) -> Image.Image | None:
         x += emoji_w + gap
     # Center the glyph box vertically (bbox top `t` is the offset from the draw origin)
     draw.text((x - l, (strip_h - (b - t)) // 2 - t), words, font=font,
-              fill=(*config.LOCATION_TEXT_COLOR, 255))
+              fill=(*config.LOCATION_TEXT_COLOR, 255),
+              stroke_width=stroke, stroke_fill=(*config.LOCATION_OUTLINE_COLOR, 255))
     return strip
 
 

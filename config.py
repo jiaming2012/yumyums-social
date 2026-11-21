@@ -23,7 +23,9 @@ OUTRO_DURATION = 4  # seconds
 LOCATION_TEXT = "📍 Forrestville Plaza, MD"
 LOCATION_FONT = "Impact"                 # looked up the same way as the subtitle font
 LOCATION_TEXT_COLOR = (235, 235, 237)    # light grey, matches subtitle text
-LOCATION_BOX_COLOR = (11, 13, 135)       # dark blue, matches subtitle box
+LOCATION_BOX_COLOR = None                # box behind the text, e.g. (11, 13, 135); None = transparent
+LOCATION_OUTLINE_COLOR = (11, 13, 135)   # text outline (keeps it legible over footage when the box is transparent)
+LOCATION_OUTLINE_WIDTH = 0.08            # outline thickness as a fraction of the font size
 EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
 
 # Clip splitting

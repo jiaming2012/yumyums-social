@@ -149,7 +149,8 @@ Edit [config.py](config.py) to tune settings:
 | `INTRO_DURATION` | 4 | Seconds the logo stays on screen at the start |
 | `OUTRO_DURATION` | 4 | Seconds the logo stays on screen at the end |
 | `LOCATION_TEXT` | `📍 Forrestville Plaza, MD` | Location strip rendered directly under the logo, on the same timing. Set to `""` to hide it |
-| `LOCATION_FONT` / `LOCATION_TEXT_COLOR` / `LOCATION_BOX_COLOR` | Impact, light grey on dark blue | Styling for the location strip (defaults match the subtitle style) |
+| `LOCATION_FONT` / `LOCATION_TEXT_COLOR` / `LOCATION_OUTLINE_COLOR` | Impact, light grey with a dark-blue outline | Styling for the location line |
+| `LOCATION_BOX_COLOR` | `None` | Optional solid box behind the location line, e.g. `(11, 13, 135)`; `None` leaves it transparent |
 | `EMOJI_FONT` | Apple Color Emoji | Color font used for any emoji in `LOCATION_TEXT` |
 | `MIN_CLIP_LENGTH` | 10 | Ignore scenes shorter than this |
 | `MAX_CLIP_LENGTH` | 60 | Split scenes longer than this |
