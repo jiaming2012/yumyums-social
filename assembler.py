@@ -50,6 +50,31 @@ def _get_resolution(video_path: str) -> tuple[int, int]:
     return w, h
 
 
+def _seconds_to_ass(seconds: float) -> str:
+    """Format seconds as an ASS timestamp: H:MM:SS.cc
+
+    ASS counts the fraction in CENTIseconds, not milliseconds. Feeding libass an
+    SRT-style '00:00:01.399' makes it read 399 centiseconds and render the cue at
+    1 + 3.99 = 4.99s, which silently scrambles every cue whose time is not a whole
+    second — often inverting start/end so the cue never appears at all.
+    """
+    seconds = max(seconds, 0.0)
+    h = int(seconds // 3600)
+    m = int((seconds % 3600) // 60)
+    s = int(seconds % 60)
+    cs = int(round((seconds - int(seconds)) * 100))
+    if cs == 100:            # rounding carried into the next second
+        cs = 0
+        s += 1
+        if s == 60:
+            s = 0
+            m += 1
+            if m == 60:
+                m = 0
+                h += 1
+    return f"{h:d}:{m:02d}:{s:02d}.{cs:02d}"
+
+
 def _ts_to_seconds(ts: str) -> float:
     """Parse an SRT/ASS timestamp like '00:00:49.000' into seconds."""
     parts = ts.split(":")
@@ -130,8 +155,8 @@ def _srt_to_ass(srt_path: Path, ass_path: Path, style: str, play_res_x: int, pla
         raw_text = " ".join(l.strip() for l in lines[2:])
         wrapped = _pixel_wrap(raw_text, font, avail_px)
         parsed.append({
-            "start_str": start_str,
-            "end_str": end_str,
+            "start_str": _seconds_to_ass(_ts_to_seconds(start_str)),
+            "end_str": _seconds_to_ass(_ts_to_seconds(end_str)),
             "start_sec": _ts_to_seconds(start_str),
             "end_sec": _ts_to_seconds(end_str),
             "lines": wrapped,
@@ -146,7 +171,7 @@ def _srt_to_ass(srt_path: Path, ass_path: Path, style: str, play_res_x: int, pla
     for evt in parsed:
         overlapping = [
             e for e in parsed
-            if e["start_sec"] < evt["end_sec"] and e["end_sec"] > evt["start_sec"]
+            if e is evt or (e["start_sec"] < evt["end_sec"] and e["end_sec"] > evt["start_sec"])
         ]
         overlapping.sort(key=lambda e: e["start_sec"])
         position = next(k for k, e in enumerate(overlapping) if e is evt)

@@ -3,9 +3,10 @@
 YumYums Video Pipeline MVP
 
 Usage:
-    python pipeline.py input/raw_footage.mp4                        # Auto-transcribe (prompts for subtitles-only)
-    python pipeline.py --script input/script.txt input/footage.mp4  # Use your own script
-    python pipeline.py --skip-split input/clip1.mp4                 # Skip scene detection
+    python pipeline.py input/raw_footage.mp4                            # Auto-transcribe (prompts for subtitles-only)
+    python pipeline.py --script input/script.txt input/footage.mp4      # Use your own script
+    python pipeline.py --skip-split input/clip1.mp4                     # Skip scene detection
+    python pipeline.py input/a.mp4 --stitch input/b.mp4                 # Stitch a+b, then run pipeline on result
 
 Script format (one line per subtitle):
     0:00 - 0:05 | What's the rating?
@@ -21,6 +22,7 @@ import config
 import splitter
 import transcriber
 import assembler
+import stitcher
 
 
 def process_video(video_path: Path, skip_split: bool = False, script_path: Path | None = None) -> list[Path]:
@@ -77,6 +79,10 @@ def main():
                         help="Skip scene detection, treat input files as pre-cut clips")
     parser.add_argument("--script", type=Path, default=None,
                         help="Path to a script file for subtitles (instead of auto-transcription)")
+    parser.add_argument("--stitch", type=Path, default=None, metavar="SECOND_VIDEO",
+                        help="Concatenate input + SECOND_VIDEO into one file, then run the pipeline on the result")
+    parser.add_argument("--pause", type=float, default=0.0, metavar="SECONDS",
+                        help="When stitching, hold the last frame of the first video for SECONDS before the second starts (default: 0)")
     args = parser.parse_args()
 
     if not args.input.exists():
@@ -86,6 +92,20 @@ def main():
     if args.script and not args.script.exists():
         print(f"Error: Script file {args.script} does not exist", file=sys.stderr)
         sys.exit(1)
+
+    if args.stitch:
+        if args.input.is_dir():
+            print("Error: --stitch requires a single video file as input, not a directory", file=sys.stderr)
+            sys.exit(1)
+        if not args.stitch.exists():
+            print(f"Error: Stitch file {args.stitch} does not exist", file=sys.stderr)
+            sys.exit(1)
+        stitched_path = config.INPUT_DIR / f"{args.input.stem}__{args.stitch.stem}_stitched.mp4"
+        config.INPUT_DIR.mkdir(parents=True, exist_ok=True)
+        pause_msg = f" with {args.pause:.2f}s black-screen pause" if args.pause > 0 else ""
+        print(f"\nStitching {args.input.name} + {args.stitch.name}{pause_msg} -> {stitched_path.name}")
+        stitcher.stitch(args.input, args.stitch, stitched_path, pause=args.pause)
+        args.input = stitched_path
 
     # Collect input files
     if args.input.is_dir():
