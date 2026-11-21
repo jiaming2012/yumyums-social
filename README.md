@@ -83,8 +83,8 @@ python pipeline.py input/kitchen_footage.mp4
 This will:
 1. Detect scene changes and split into 10–60 second clips
 2. Transcribe each clip into subtitles
-3. Burn the subtitles in and overlay the YumYums logo in the top-right corner for the first and
-   last few seconds
+3. Burn the subtitles in and overlay the YumYums logo, with the location line under it, in the
+   top-right corner for the first and last few seconds
 4. Write `{clip}_final.mp4` to `output/`
 
 Intermediate clips and `.srt` files are deleted on the way out; only the `_final.mp4` survives.
@@ -148,6 +148,9 @@ Edit [config.py](config.py) to tune settings:
 | `FFMPEG` / `FFPROBE` | `/usr/local/opt/ffmpeg-full/bin/…` | Absolute paths to a libass-enabled FFmpeg |
 | `INTRO_DURATION` | 4 | Seconds the logo stays on screen at the start |
 | `OUTRO_DURATION` | 4 | Seconds the logo stays on screen at the end |
+| `LOCATION_TEXT` | `📍 Forrestville Plaza, MD` | Location strip rendered directly under the logo, on the same timing. Set to `""` to hide it |
+| `LOCATION_FONT` / `LOCATION_TEXT_COLOR` / `LOCATION_BOX_COLOR` | Impact, light grey on dark blue | Styling for the location strip (defaults match the subtitle style) |
+| `EMOJI_FONT` | Apple Color Emoji | Color font used for any emoji in `LOCATION_TEXT` |
 | `MIN_CLIP_LENGTH` | 10 | Ignore scenes shorter than this |
 | `MAX_CLIP_LENGTH` | 60 | Split scenes longer than this |
 | `SCENE_THRESHOLD` | 30.0 | Scene detection sensitivity (lower = more sensitive) |
@@ -158,7 +161,9 @@ Two behaviors are hardcoded rather than configurable:
 
 - **Clips of 30 s or longer ignore `INTRO_DURATION`/`OUTRO_DURATION`** and show the logo for 10 s at
   each end instead ([assembler.py](assembler.py) `overlay_logo`).
-- **The logo is scaled to 32.5% of the video width**, inset 20 px from the top-right corner.
+- **The logo is scaled to 32.5% of the video width**, inset 20 px from the top-right corner. The
+  location strip is the same width and sits flush beneath it; the whole badge is composed with Pillow
+  into one PNG before ffmpeg overlays it, and the text shrinks to fit the logo width.
 
 `INTRO_PATH` / `OUTRO_PATH` (`assets/intro.mp4`, `assets/outro.mp4`) are leftovers from an earlier
 design that prepended bumper videos. Nothing reads them today — the logo is a corner overlay, not a

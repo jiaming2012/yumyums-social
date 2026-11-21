@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 import config
 
@@ -241,8 +241,82 @@ def burn_subtitles(clip_path: str, srt_path: str, output_path: str):
             result.check_returncode()
 
 
+def _render_location_strip(width: int) -> Image.Image | None:
+    """Render config.LOCATION_TEXT as a dark box `width` px wide, or None if disabled.
+
+    Emoji code points are drawn from config.EMOJI_FONT (a color bitmap font, which
+    only rasterizes at its native strike size, so it is rendered large and scaled
+    down); everything else is drawn in config.LOCATION_FONT. The font size shrinks
+    until the line fits inside `width` with some padding.
+    """
+    text = config.LOCATION_TEXT.strip()
+    if not text:
+        return None
+
+    def is_emoji(ch: str) -> bool:
+        return ord(ch) >= 0x2600
+
+    emoji = "".join(ch for ch in text if is_emoji(ch))
+    words = "".join(ch for ch in text if not is_emoji(ch)).strip()
+
+    emoji_img = None
+    if emoji:
+        try:
+            emoji_font = ImageFont.truetype(config.EMOJI_FONT, 160)
+            canvas = Image.new("RGBA", (200 * len(emoji), 200), (0, 0, 0, 0))
+            ImageDraw.Draw(canvas).text((10, 10), emoji, font=emoji_font, embedded_color=True)
+            bbox = canvas.getbbox()
+            if bbox:
+                emoji_img = canvas.crop(bbox)
+        except OSError:
+            words = text   # no emoji font available: draw the raw text and hope
+
+    pad_x = max(8, width // 30)
+    gap = max(4, width // 50)
+    max_size = max(18, int(width * 0.11))
+    for size in range(max_size, 11, -1):
+        font = _load_font(config.LOCATION_FONT, size)
+        l, t, r, b = font.getbbox(words)
+        text_w = r - l
+        emoji_h = int(size * 1.05)
+        emoji_w = int(emoji_img.width * emoji_h / emoji_img.height) if emoji_img else 0
+        line_w = text_w + (emoji_w + gap if emoji_img else 0)
+        if line_w + 2 * pad_x <= width:
+            break
+
+    strip_h = int(size * 1.55)
+    strip = Image.new("RGBA", (width, strip_h), (*config.LOCATION_BOX_COLOR, 255))
+    draw = ImageDraw.Draw(strip)
+    x = (width - line_w) // 2
+    if emoji_img:
+        icon = emoji_img.resize((emoji_w, emoji_h), Image.LANCZOS)
+        strip.alpha_composite(icon, (x, (strip_h - emoji_h) // 2))
+        x += emoji_w + gap
+    # Center the glyph box vertically (bbox top `t` is the offset from the draw origin)
+    draw.text((x - l, (strip_h - (b - t)) // 2 - t), words, font=font,
+              fill=(*config.LOCATION_TEXT_COLOR, 255))
+    return strip
+
+
+def _build_logo_badge(logo_w: int, out_path: Path) -> Path:
+    """Compose the logo (scaled to logo_w) with the location strip directly beneath it."""
+    logo = Image.open(config.LOGO_PATH).convert("RGBA")
+    logo_h = int(logo.height * logo_w / logo.width)
+    logo = logo.resize((logo_w, logo_h), Image.LANCZOS)
+
+    strip = _render_location_strip(logo_w)
+    if strip is None:
+        badge = logo
+    else:
+        badge = Image.new("RGBA", (logo_w, logo_h + strip.height), (0, 0, 0, 0))
+        badge.alpha_composite(logo, (0, 0))
+        badge.alpha_composite(strip, (0, logo_h))
+    badge.save(out_path)
+    return out_path
+
+
 def overlay_logo(clip_path: str, output_path: str):
-    """Overlay logo in upper-right corner during first and last N seconds."""
+    """Overlay the logo badge (logo + location) in the upper-right corner during the first and last N seconds."""
     duration = _get_duration(clip_path)
     width, height = _get_resolution(clip_path)
 
@@ -254,30 +328,32 @@ def overlay_logo(clip_path: str, output_path: str):
         outro_dur = config.OUTRO_DURATION
     outro_start = max(duration - outro_dur, intro_dur)
 
-    # Scale logo to ~32.5% of video width
+    # Badge (logo + location strip) is ~32.5% of video width, pre-composed with Pillow
     logo_w = int(width * 0.325)
     margin = 20  # pixels from edge
 
-    # Filter: scale logo, then overlay with enable expression for first/last N seconds
-    filter_complex = (
-        f"[1:v]scale={logo_w}:-1[logo];"
-        f"[0:v][logo]overlay=W-w-{margin}:{margin}"
-        f":enable='between(t,0,{intro_dur})+between(t,{outro_start:.3f},{duration:.3f})'"
-    )
+    with tempfile.TemporaryDirectory() as tmp:
+        badge_path = _build_logo_badge(logo_w, Path(tmp) / "badge.png")
 
-    result = subprocess.run(
-        [
-            FFMPEG, "-y",
-            "-i", str(clip_path),
-            "-i", str(config.LOGO_PATH),
-            "-filter_complex", filter_complex,
-            "-c:v", "libx264",
-            "-c:a", "copy",
-            "-pix_fmt", "yuv420p",
-            str(output_path),
-        ],
-        capture_output=True, text=True,
-    )
+        # Overlay with enable expression for first/last N seconds
+        filter_complex = (
+            f"[0:v][1:v]overlay=W-w-{margin}:{margin}"
+            f":enable='between(t,0,{intro_dur})+between(t,{outro_start:.3f},{duration:.3f})'"
+        )
+
+        result = subprocess.run(
+            [
+                FFMPEG, "-y",
+                "-i", str(clip_path),
+                "-i", str(badge_path),
+                "-filter_complex", filter_complex,
+                "-c:v", "libx264",
+                "-c:a", "copy",
+                "-pix_fmt", "yuv420p",
+                str(output_path),
+            ],
+            capture_output=True, text=True,
+        )
     if result.returncode != 0:
         print(f"  FFmpeg error:\n{result.stderr[-500:]}")
         result.check_returncode()

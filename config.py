@@ -18,6 +18,14 @@ OUTRO_PATH = ASSETS_DIR / "outro.mp4"
 INTRO_DURATION = 4  # seconds
 OUTRO_DURATION = 4  # seconds
 
+# Location badge rendered directly under the logo (same on/off timing as the logo).
+# Set LOCATION_TEXT to "" to disable. Emoji are rendered from EMOJI_FONT (color bitmap font).
+LOCATION_TEXT = "📍 Forrestville Plaza, MD"
+LOCATION_FONT = "Impact"                 # looked up the same way as the subtitle font
+LOCATION_TEXT_COLOR = (235, 235, 237)    # light grey, matches subtitle text
+LOCATION_BOX_COLOR = (11, 13, 135)       # dark blue, matches subtitle box
+EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
+
 # Clip splitting
 MIN_CLIP_LENGTH = 10   # seconds — ignore shorter scenes
 MAX_CLIP_LENGTH = 60   # seconds — cap for social media
