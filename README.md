@@ -151,7 +151,7 @@ Edit [config.py](config.py) to tune settings:
 | `LOCATION_TEXT` | `📍 Forrestville Plaza, MD` | Location strip rendered directly under the logo, on the same timing. Set to `""` to hide it |
 | `LOCATION_FONT` / `LOCATION_TEXT_COLOR` / `LOCATION_OUTLINE_COLOR` | Impact, light grey with a dark-blue outline | Styling for the location line |
 | `LOCATION_BOX_COLOR` | `None` | Optional solid box behind the location line, e.g. `(11, 13, 135)`; `None` leaves it transparent |
-| `LOCATION_SCALE` | 1.3 | Text size relative to "fits the logo width". Above 1 the line extends left of the logo (it stays right-aligned to it) |
+| `LOCATION_SCALE` | 1.5 | Text size relative to "fits the logo width". Above 1 the line extends left of the logo (it stays right-aligned to it) |
 | `EMOJI_FONT` | Apple Color Emoji | Color font used for any emoji in `LOCATION_TEXT` |
 | `MIN_CLIP_LENGTH` | 10 | Ignore scenes shorter than this |
 | `MAX_CLIP_LENGTH` | 60 | Split scenes longer than this |

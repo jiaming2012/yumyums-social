@@ -382,7 +382,9 @@ def assemble(clip_path: Path, srt_path: Path, output_dir: Path) -> Path:
 
     # Step 2: Overlay logo
     final = output_dir / f"{clip_path.stem}_final.mp4"
-    print(f"  Overlaying logo -> {final.name}")
+    loc = config.LOCATION_TEXT.strip()
+    print(f"  Overlaying logo + location '{loc}' -> {final.name}" if loc
+          else f"  Overlaying logo (LOCATION_TEXT is empty, no location line) -> {final.name}")
     overlay_logo(str(subtitled), str(final))
 
     # Clean up intermediate file

@@ -26,7 +26,7 @@ LOCATION_TEXT_COLOR = (235, 235, 237)    # light grey, matches subtitle text
 LOCATION_BOX_COLOR = None                # box behind the text, e.g. (11, 13, 135); None = transparent
 LOCATION_OUTLINE_COLOR = (11, 13, 135)   # text outline (keeps it legible over footage when the box is transparent)
 LOCATION_OUTLINE_WIDTH = 0.08            # outline thickness as a fraction of the font size
-LOCATION_SCALE = 1.3                     # text size relative to "fits the logo width"; >1 lets it extend left of the logo
+LOCATION_SCALE = 1.5                     # text size relative to "fits the logo width"; >1 lets it extend left of the logo
 EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
 
 # Clip splitting
